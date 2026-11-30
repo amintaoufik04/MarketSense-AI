@@ -1,0 +1,11 @@
+{
+  "name": "marketsense-ai",
+  "version": "0.1.0",
+  "private": true,
+  "workspaces": ["apps/web", "apps/api"],
+  "scripts": {
+    "dev:web": "npm run dev --workspace @marketsense/web",
+    "dev:api": "npm run start:dev --workspace @marketsense/api",
+    "dev": "npm run dev:web"
+  }
+}
