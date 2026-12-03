@@ -15,12 +15,37 @@ const news = [
   { category: 'INDICATEURS ÉCONOMIQUES', title: 'Les données d’inflation seront publiées au cours de la prochaine session', source: 'Calendrier économique', time: 'Il y a 1 h', sentiment: 'À surveiller', tone: 'blue', impact: 'Élevé' },
 ];
 
+const AUTH_TOKEN_KEY = 'authToken';
+const AUTH_USER_KEY = 'marketsense.user';
+const LEGACY_SESSION_KEY = 'marketsense.session';
+
+function isJwt(value: string) {
+  return /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(value);
+}
+
+function clearStoredSession() {
+  localStorage.removeItem(AUTH_TOKEN_KEY);
+  localStorage.removeItem(AUTH_USER_KEY);
+  sessionStorage.removeItem(LEGACY_SESSION_KEY);
+  localStorage.removeItem(LEGACY_SESSION_KEY);
+}
+
+function storeSession(session: AuthSession) {
+  localStorage.setItem(AUTH_TOKEN_KEY, session.accessToken);
+  localStorage.setItem(AUTH_USER_KEY, JSON.stringify(session.user));
+}
+
 function readStoredSession(): AuthSession | null {
   try {
-    const value = sessionStorage.getItem('marketsense.session');
-    return value ? JSON.parse(value) as AuthSession : null;
+    const accessToken = localStorage.getItem(AUTH_TOKEN_KEY);
+    const storedUser = localStorage.getItem(AUTH_USER_KEY);
+    if (!accessToken || !storedUser || !isJwt(accessToken)) {
+      if (accessToken || storedUser) clearStoredSession();
+      return null;
+    }
+    return { accessToken, user: JSON.parse(storedUser) as AuthUser };
   } catch {
-    sessionStorage.removeItem('marketsense.session');
+    clearStoredSession();
     return null;
   }
 }
@@ -82,12 +107,12 @@ function App() {
       .then(result => {
         if (!active) return;
         const updated = { ...session, user: result.user as AuthUser };
-        sessionStorage.setItem('marketsense.session', JSON.stringify(updated));
+        storeSession(updated);
         setSession(updated);
       })
       .catch(() => {
         if (!active) return;
-        sessionStorage.removeItem('marketsense.session');
+        clearStoredSession();
         setSession(null);
       })
       .finally(() => { if (active) setCheckingSession(false); });
@@ -95,12 +120,12 @@ function App() {
   }, []);
 
   function startSession(next: AuthSession) {
-    sessionStorage.setItem('marketsense.session', JSON.stringify(next));
+    storeSession(next);
     setSession(next);
   }
 
   function endSession() {
-    sessionStorage.removeItem('marketsense.session');
+    clearStoredSession();
     setSession(null);
   }
 
