@@ -13,6 +13,7 @@
     "lucide-react": "latest",
     "react": "latest",
     "react-dom": "latest",
+    "react-router-dom": "^6.30.6",
     "typescript": "latest",
     "vite": "latest"
   },

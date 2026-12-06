@@ -1,0 +1,29 @@
+﻿import type { LucideIcon } from 'lucide-react';
+import { Activity, CalendarDays, LayoutDashboard, Newspaper, Server, Settings2, TrendingUp, Users } from 'lucide-react';
+
+export type NavItem = { label: string; path: string; icon: LucideIcon; badge?: string; end?: boolean };
+
+export const navItems: NavItem[] = [
+  { label: 'Tableau de bord', path: '/', icon: LayoutDashboard, end: true },
+  { label: 'Actualités', path: '/news', icon: Newspaper, badge: '12' },
+  { label: 'Prédictions', path: '/predictions', icon: TrendingUp },
+  { label: 'Calendrier économique', path: '/calendar', icon: CalendarDays },
+];
+
+export const manageItems: NavItem[] = [
+  { label: 'Utilisateurs', path: '/users', icon: Users },
+  { label: 'Paramètres', path: '/settings', icon: Settings2 },
+  { label: 'État des services', path: '/system-health', icon: Server },
+];
+
+export const pageTitles: Record<string, string> = {
+  '/': 'Tableau de bord',
+  '/news': 'Actualités',
+  '/predictions': 'Prédictions',
+  '/calendar': 'Calendrier économique',
+  '/users': 'Utilisateurs',
+  '/settings': 'Paramètres',
+  '/system-health': 'État des services',
+};
+
+export const brandIcon = Activity;
