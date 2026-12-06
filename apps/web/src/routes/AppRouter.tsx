@@ -14,7 +14,7 @@ export default function AppRouter({ user, onLogout }: { user: AuthUser; onLogout
     <Routes>
       <Route element={<DashboardLayout user={user} onLogout={onLogout} />}>
         <Route path="/" element={<DashboardPage user={user} />} />
-        <Route path="/news" element={<NewsPage />} />
+        <Route path="/news" element={<NewsPage user={user} />} />
         <Route path="/predictions" element={<PredictionsPage />} />
         <Route path="/calendar" element={<CalendarPage />} />
         <Route path="/users" element={<UsersPage />} />

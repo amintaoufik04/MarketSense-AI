@@ -13,7 +13,7 @@ export default function PanelState({ variant, title, message, icon }: PanelState
       <div className="dash-state dash-state--loading" role="status" aria-live="polite">
         <Loader2 size={18} className="dash-spinner" />
         <b>{title ?? 'Chargement des données…'}</b>
-        <span>{message ?? 'Synchronisation avec la source de démonstration.'}</span>
+        <span>{message ?? 'Récupération des données en cours.'}</span>
         <div className="dash-skeleton" aria-hidden="true">
           <i /><i /><i />
         </div>

@@ -1,26 +1,32 @@
 ﻿import { useEffect, useRef, useState } from 'react';
-import { Activity, ArrowRight, CalendarDays, FileText, Globe2, Newspaper, ShieldCheck, Sparkles, Zap } from 'lucide-react';
+import { Activity, ArrowRight, CalendarDays, FileText, Globe2, Newspaper, RefreshCw, ShieldCheck, Sparkles, Zap } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import type { AuthUser } from '../authTypes';
 import {
   DASHBOARD_PERIODS,
-  NEWS_CATEGORIES,
   SESSION_META,
   SESSION_ORDER,
   buildDemoSnapshot,
   type DashboardPeriod,
   type DashboardSnapshot,
-  type NewsCategory,
   type Trend,
 } from '../data/dashboard';
+import {
+  fetchNews,
+  fetchNewsStats,
+  type NewsArticle,
+  type NewsCategory,
+  type NewsStats,
+} from '../api/news';
 import DataStatusBanner from '../components/dashboard/DataStatusBanner';
 import MetricCard from '../components/dashboard/MetricCard';
 import SessionPredictionCard from '../components/dashboard/SessionPredictionCard';
-import NewsItem from '../components/dashboard/NewsItem';
+import NewsFeedItem from '../components/news/NewsFeedItem';
 import EconomicEventItem from '../components/dashboard/EconomicEventItem';
 import PanelState from '../components/dashboard/PanelState';
 import { DataStatusBadge, ImpactBadge, TrendBadge } from '../components/dashboard/Badges';
-import { formatLongDate } from '../lib/format';
+import { NEWS_CATEGORY_OPTIONS } from '../constants/news';
+import { formatLongDate, formatUtcDateTime } from '../lib/format';
 
 const SENTIMENT_LABELS: Record<Trend, string> = {
   BULLISH: 'Bullish',
@@ -28,22 +34,21 @@ const SENTIMENT_LABELS: Record<Trend, string> = {
   NEUTRAL: 'Neutral',
 };
 
-function sparkHeights(values: number[]) {
-  const max = Math.max(...values, 1);
-  return values.map((value) => Math.max(12, Math.round((value / max) * 100)));
-}
-
 export default function DashboardPage({ user }: { user: AuthUser }) {
   const [period, setPeriod] = useState<DashboardPeriod>('today');
   const [snapshot, setSnapshot] = useState<DashboardSnapshot>(() => buildDemoSnapshot('today'));
   const [loading, setLoading] = useState(false);
-  const [newsCategory, setNewsCategory] = useState<NewsCategory>('ALL');
+  const [newsCategory, setNewsCategory] = useState<NewsCategory | 'ALL'>('ALL');
+  const [newsArticles, setNewsArticles] = useState<NewsArticle[]>([]);
+  const [newsStats, setNewsStats] = useState<NewsStats | null>(null);
+  const [newsLoading, setNewsLoading] = useState(true);
+  const [newsError, setNewsError] = useState<string | null>(null);
+  const [newsRefreshKey, setNewsRefreshKey] = useState(0);
   const loadedPeriod = useRef<DashboardPeriod>('today');
 
   useEffect(() => {
     if (loadedPeriod.current === period) return;
     setLoading(true);
-    setNewsCategory('ALL');
     const id = window.setTimeout(() => {
       loadedPeriod.current = period;
       setSnapshot(buildDemoSnapshot(period));
@@ -52,12 +57,39 @@ export default function DashboardPage({ user }: { user: AuthUser }) {
     return () => window.clearTimeout(id);
   }, [period]);
 
+  useEffect(() => {
+    const controller = new AbortController();
+    setNewsLoading(true);
+    setNewsError(null);
+    fetchNews(
+      {
+        page: 1,
+        pageSize: 5,
+        category: newsCategory === 'ALL' ? undefined : newsCategory,
+        sort: 'published_desc',
+      },
+      controller.signal,
+    )
+      .then((result) => setNewsArticles(result.data))
+      .catch((reason: Error) => {
+        if (!controller.signal.aborted) setNewsError(reason.message);
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setNewsLoading(false);
+      });
+    return () => controller.abort();
+  }, [newsCategory, newsRefreshKey]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    fetchNewsStats(controller.signal).then(setNewsStats).catch(() => undefined);
+    return () => controller.abort();
+  }, [newsRefreshKey]);
+
   const firstname = user.fullName.split(' ').filter(Boolean)[0] ?? user.fullName;
   const trend = snapshot.sentiment.trend;
   const { positive, neutral, negative } = snapshot.sentiment.breakdown;
-  const sparkline = sparkHeights(snapshot.newsAnalyzed.sparkline);
   const nextImpact = snapshot.events.nextEventImpact;
-  const filteredNews = snapshot.news.filter((article) => newsCategory === 'ALL' || article.category === newsCategory);
 
   return (
     <>
@@ -110,17 +142,17 @@ export default function DashboardPage({ user }: { user: AuthUser }) {
         </MetricCard>
 
         <MetricCard
-          label="Actualités analysées"
+          label="Actualités disponibles"
           icon={Newspaper}
           tone="blue"
-          footer={<><span>Évolution sur 24 h</span><span className="green-text">+{snapshot.newsAnalyzed.change24h}</span><DataStatusBadge status="DEMO" /></>}
+          footer={<><span>{newsStats ? `${newsStats.byProvider.marketaux ?? 0} Marketaux · ${newsStats.byProvider.finnhub ?? 0} Finnhub` : 'Flux externe'}</span><DataStatusBadge status={newsStats ? 'REAL' : 'ERROR'} /></>}
         >
           <div className="metric-value dash-metric-value">
-            {snapshot.newsAnalyzed.count}
-            <span className="metric-change">+{snapshot.newsAnalyzed.change24h} aujourd’hui</span>
+            {newsStats ? newsStats.total : '—'}
+            <span className="metric-change">Flux externe</span>
           </div>
-          <div className="dash-spark" aria-hidden="true">
-            {sparkline.map((height, index) => <i key={index} style={{ height: `${height}%` }} />)}
+          <div className="dash-metric-line">
+            Dernière publication : {newsStats?.latestPublishedAt ? formatUtcDateTime(newsStats.latestPublishedAt) : '—'}
           </div>
         </MetricCard>
 
@@ -196,28 +228,42 @@ export default function DashboardPage({ user }: { user: AuthUser }) {
           </div>
 
           <div className="dash-news-filter" role="group" aria-label="Filtrer les actualités par catégorie">
-            {NEWS_CATEGORIES.map((category) => (
+            {NEWS_CATEGORY_OPTIONS.map((option) => (
               <button
-                key={category}
+                key={option.value}
                 type="button"
-                className={newsCategory === category ? 'active' : ''}
-                aria-pressed={newsCategory === category}
-                onClick={() => setNewsCategory(category)}
+                className={newsCategory === option.value ? 'active' : ''}
+                aria-pressed={newsCategory === option.value}
+                onClick={() => setNewsCategory(option.value)}
               >
-                {category === 'ALL' ? 'Tout' : category}
+                {option.label}
               </button>
             ))}
           </div>
 
-          {loading ? (
-            <PanelState variant="loading" title="Chargement des actualités…" />
-          ) : filteredNews.length === 0 ? (
-            <PanelState variant="empty" icon={Newspaper} title="Aucune actualité" message="Aucune actualité ne correspond à cette catégorie sur la période sélectionnée." />
-          ) : (
-            <div className="news-list">
-              {filteredNews.map((article, index) => <NewsItem key={article.id} article={article} index={index} />)}
-            </div>
-          )}
+          <div aria-busy={newsLoading}>
+            {newsLoading ? (
+              <PanelState variant="loading" title="Chargement des actualités…" message="Récupération du flux externe." />
+            ) : newsError ? (
+              <div className="newspage-error">
+                <PanelState variant="error" title="Flux d’actualités indisponible" message={newsError} />
+                <button type="button" className="newspage-retry" onClick={() => setNewsRefreshKey((key) => key + 1)}>
+                  <RefreshCw size={13} /> Réessayer
+                </button>
+              </div>
+            ) : newsArticles.length === 0 ? (
+              <PanelState
+                variant="empty"
+                icon={Newspaper}
+                title="Aucune actualité"
+                message={newsCategory === 'ALL' ? 'Aucun article n’a encore été collecté.' : 'Aucune actualité ne correspond à cette catégorie.'}
+              />
+            ) : (
+              <div className="news-list">
+                {newsArticles.map((article) => <NewsFeedItem key={article.id} article={article} compact />)}
+              </div>
+            )}
+          </div>
         </section>
 
         <section className="panel calendar-panel">

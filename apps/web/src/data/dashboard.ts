@@ -18,18 +18,6 @@ export type SessionPrediction = {
   source: DataStatus;
 };
 
-export type NewsArticle = {
-  id: string;
-  title: string;
-  source: string;
-  publishedAt: string;
-  sentiment: Trend;
-  impact: ImpactLevel;
-  category: string;
-  summary: string;
-  sourceType: DataStatus;
-};
-
 export type EconomicEvent = {
   id: string;
   name: string;
@@ -58,7 +46,6 @@ export type DashboardSnapshot = {
   newsAnalyzed: { count: number; change24h: number; sparkline: number[] };
   events: { count: number; nextEvent: string | null; nextEventImpact: ImpactLevel | null };
   sessions: SessionPrediction[];
-  news: NewsArticle[];
   calendar: EconomicEvent[];
 };
 
@@ -75,9 +62,6 @@ export const SESSION_META: Record<SessionKey, { label: string; hoursUtc: string 
   LONDON: { label: 'London', hoursUtc: '08:00 – 17:00 UTC' },
   NEW_YORK: { label: 'New York', hoursUtc: '13:00 – 22:00 UTC' },
 };
-
-export const NEWS_CATEGORIES = ['ALL', 'FED', 'Inflation', 'Géopolitique', 'NFP', 'USD'] as const;
-export type NewsCategory = (typeof NEWS_CATEGORIES)[number];
 
 const MINUTE = 60_000;
 
@@ -96,84 +80,25 @@ const PERIOD_META: Record<
   {
     sentiment: DashboardSnapshot['sentiment'];
     newsAnalyzed: DashboardSnapshot['newsAnalyzed'];
-    newsLimit: number;
     calendarLimit: number;
   }
 > = {
   today: {
     sentiment: { trend: 'NEUTRAL', breakdown: { positive: 32, neutral: 36, negative: 32 }, newsAnalyzed: 24 },
     newsAnalyzed: { count: 24, change24h: 8, sparkline: [12, 18, 9, 21, 17, 26, 24] },
-    newsLimit: 3,
     calendarLimit: 3,
   },
   '7d': {
     sentiment: { trend: 'BULLISH', breakdown: { positive: 48, neutral: 30, negative: 22 }, newsAnalyzed: 146 },
     newsAnalyzed: { count: 146, change24h: 37, sparkline: [18, 22, 16, 28, 31, 27, 34] },
-    newsLimit: 4,
     calendarLimit: 5,
   },
   '30d': {
     sentiment: { trend: 'BULLISH', breakdown: { positive: 44, neutral: 34, negative: 22 }, newsAnalyzed: 612 },
     newsAnalyzed: { count: 612, change24h: 92, sparkline: [42, 55, 48, 61, 58, 70, 66] },
-    newsLimit: 5,
     calendarLimit: 5,
   },
 };
-
-const DEMO_NEWS: Omit<NewsArticle, 'publishedAt'>[] = [
-  {
-    id: 'news-fed',
-    title: 'La Fed maintient ses taux directeurs, les marchés attendent de nouveaux signaux',
-    source: 'Reuters · Démonstration',
-    sentiment: 'NEUTRAL',
-    impact: 'HIGH',
-    category: 'FED',
-    summary: 'Une pause confirmée, mais le communiqué laisse la porte ouverte à une baisse selon les prochaines données.',
-    sourceType: 'DEMO',
-  },
-  {
-    id: 'news-geo',
-    title: 'Les tensions régionales ravivent la demande pour les valeurs refuges',
-    source: 'GDELT · Démonstration',
-    sentiment: 'BULLISH',
-    impact: 'MEDIUM',
-    category: 'Géopolitique',
-    summary: "Le contexte géopolitique soutient l'or, sans afflux massif observé pour l'instant.",
-    sourceType: 'DEMO',
-  },
-  {
-    id: 'news-inflation',
-    title: "Les données d'inflation seront publiées au cours de la prochaine session",
-    source: 'Calendrier économique · Démonstration',
-    sentiment: 'NEUTRAL',
-    impact: 'HIGH',
-    category: 'Inflation',
-    summary: 'Un chiffre supérieur aux attentes pourrait renforcer le dollar et peser sur le métal jaune.',
-    sourceType: 'DEMO',
-  },
-  {
-    id: 'news-nfp',
-    title: 'Le rapport NFP sera scruté pour évaluer la robustesse du marché du travail',
-    source: 'Bloomberg · Démonstration',
-    sentiment: 'BEARISH',
-    impact: 'HIGH',
-    category: 'NFP',
-    summary: "Un marché de l'emploi solide pourrait retarder les baisses de taux et soutenir le rendement US.",
-    sourceType: 'DEMO',
-  },
-  {
-    id: 'news-usd',
-    title: "L'indice du dollar reste stable avant les publications macroéconomiques",
-    source: 'MarketWatch · Démonstration',
-    sentiment: 'NEUTRAL',
-    impact: 'MEDIUM',
-    category: 'USD',
-    summary: "La stabilité du dollar limite les mouvements directionnels de l'or à court terme.",
-    sourceType: 'DEMO',
-  },
-];
-
-const NEWS_MINUTE_OFFSETS = [12, 38, 60, 130, 240];
 
 const DEMO_CALENDAR: Omit<EconomicEvent, 'date'>[] = [
   {
@@ -291,10 +216,6 @@ export function buildDemoSnapshot(period: DashboardPeriod): DashboardSnapshot {
     ...event,
     date: daysFromNow(event.dayOffset),
   }));
-  const news = DEMO_NEWS.slice(0, meta.newsLimit).map((article, index) => ({
-    ...article,
-    publishedAt: minutesAgo(NEWS_MINUTE_OFFSETS[index] ?? 300),
-  }));
   const nextEvent = calendar[0];
 
   return {
@@ -310,7 +231,6 @@ export function buildDemoSnapshot(period: DashboardPeriod): DashboardSnapshot {
       nextEventImpact: nextEvent ? nextEvent.impact : null,
     },
     sessions: DEMO_SESSIONS.map((session) => ({ ...session })),
-    news,
     calendar,
   };
 }
