@@ -9,7 +9,15 @@ import SettingsPage from '../pages/SettingsPage';
 import SystemHealthPage from '../pages/SystemHealthPage';
 import UsersPage from '../pages/UsersPage';
 
-export default function AppRouter({ user, onLogout }: { user: AuthUser; onLogout: () => void }) {
+export default function AppRouter({
+  user,
+  onLogout,
+  onUserUpdate,
+}: {
+  user: AuthUser;
+  onLogout: () => void;
+  onUserUpdate: (user: AuthUser) => void;
+}) {
   return (
     <Routes>
       <Route element={<DashboardLayout user={user} onLogout={onLogout} />}>
@@ -17,8 +25,8 @@ export default function AppRouter({ user, onLogout }: { user: AuthUser; onLogout
         <Route path="/news" element={<NewsPage user={user} />} />
         <Route path="/predictions" element={<PredictionsPage />} />
         <Route path="/calendar" element={<CalendarPage />} />
-        <Route path="/users" element={<UsersPage />} />
-        <Route path="/settings" element={<SettingsPage />} />
+        <Route path="/users" element={user.role === 'ADMIN' ? <UsersPage /> : <Navigate to="/" replace />} />
+        <Route path="/settings" element={<SettingsPage user={user} onUserUpdate={onUserUpdate} />} />
         <Route path="/system-health" element={<SystemHealthPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>

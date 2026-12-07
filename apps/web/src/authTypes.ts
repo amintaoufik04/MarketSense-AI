@@ -4,6 +4,7 @@ export type AuthUser = {
   email: string;
   role: 'TRADER' | 'ADMIN';
   createdAt: string;
+  isActive?: boolean;
 };
 
 export type AuthSession = {

@@ -1,7 +1,7 @@
 ﻿import type { LucideIcon } from 'lucide-react';
 import { Activity, CalendarDays, LayoutDashboard, Newspaper, Server, Settings2, TrendingUp, Users } from 'lucide-react';
 
-export type NavItem = { label: string; path: string; icon: LucideIcon; badge?: string; end?: boolean };
+export type NavItem = { label: string; path: string; icon: LucideIcon; badge?: string; end?: boolean; adminOnly?: boolean };
 
 export const navItems: NavItem[] = [
   { label: 'Tableau de bord', path: '/', icon: LayoutDashboard, end: true },
@@ -11,7 +11,7 @@ export const navItems: NavItem[] = [
 ];
 
 export const manageItems: NavItem[] = [
-  { label: 'Utilisateurs', path: '/users', icon: Users },
+  { label: 'Utilisateurs', path: '/users', icon: Users, adminOnly: true },
   { label: 'Paramètres', path: '/settings', icon: Settings2 },
   { label: 'État des services', path: '/system-health', icon: Server },
 ];

@@ -6,6 +6,7 @@ import { brandIcon, manageItems, navItems } from './navConfig';
 export default function Sidebar({ user, onNavigate }: { user: AuthUser; onNavigate?: () => void }) {
   const BrandIcon = brandIcon;
   const initials = user.fullName.split(' ').filter(Boolean).map((part) => part[0]).slice(0, 2).join('').toUpperCase();
+  const visibleManageItems = manageItems.filter((item) => !item.adminOnly || user.role === 'ADMIN');
 
   return (
     <aside className="sidebar">
@@ -23,7 +24,7 @@ export default function Sidebar({ user, onNavigate }: { user: AuthUser; onNaviga
       </nav>
       <div className="nav-label second">GESTION</div>
       <nav>
-        {manageItems.map((item) => (
+        {visibleManageItems.map((item) => (
           <NavLink key={item.path} to={item.path} className={({ isActive }) => (isActive ? 'active' : '')} onClick={onNavigate}>
             <item.icon size={17} /> {item.label}
             <span className="nav-current" />

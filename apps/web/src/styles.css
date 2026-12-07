@@ -310,3 +310,51 @@ a.text-button, a.calendar-link, a.inline-link { text-decoration: none; }
   .newsfeed-item--compact .newsfeed-thumb { width: 50px; height: 42px; }
 }
 
+
+/* Admin users */
+.users-panel { margin-top: 16px; }
+.users-admin-badge { display: inline-flex; align-items: center; gap: 6px; border: 1px solid #2b4739; background: #13231c; color: #8fd8b2; border-radius: 999px; padding: 6px 10px; font-size: 9px; font-weight: 600; white-space: nowrap; }
+.users-table-wrap { margin-top: 14px; overflow-x: auto; border: 1px solid #202b37; border-radius: 8px; }
+.users-table { width: 100%; border-collapse: collapse; min-width: 720px; }
+.users-table th { text-align: left; font-size: 8px; letter-spacing: .6px; text-transform: uppercase; color: #74828f; font-weight: 600; padding: 10px 12px; background: #0e1620; border-bottom: 1px solid #202b37; white-space: nowrap; }
+.users-table td { padding: 12px; border-bottom: 1px solid #1b2531; font-size: 10px; color: #c3cdd8; vertical-align: middle; }
+.users-table tbody tr:last-child td { border-bottom: 0; }
+.users-table tbody tr:hover { background: #101922; }
+.users-identity { display: flex; align-items: center; gap: 9px; }
+.users-identity b { font-size: 10px; color: #e0e8f1; font-weight: 600; }
+.users-avatar { width: 28px; height: 28px; border-radius: 7px; display: grid; place-items: center; background: #17221f; border: 1px solid #2a4438; color: #8bd6ad; flex: none; }
+.users-email { color: #a7b4c3; }
+.users-role { display: inline-flex; align-items: center; border: 1px solid #2a3542; background: #121b25; color: #9fb3c6; border-radius: 999px; padding: 3px 8px; font-size: 8px; font-weight: 600; }
+.users-status { display: inline-flex; align-items: center; gap: 6px; color: #8fd8b2; font-size: 9px; }
+.users-status i { width: 6px; height: 6px; border-radius: 50%; background: #58d698; box-shadow: 0 0 6px rgba(88, 214, 152, .5); }
+.users-status--inactive { color: #d7a39d; }
+.users-status--inactive i { background: #d47a73; box-shadow: 0 0 6px rgba(212, 122, 115, .4); }
+.users-date { color: #8391a0; white-space: nowrap; }
+.users-action { text-align: right; }
+.users-delete { display: inline-flex; align-items: center; gap: 6px; border: 1px solid #4a2e2b; background: #241918; color: #e0968d; border-radius: 6px; padding: 7px 10px; font-size: 9px; font-weight: 600; transition: background .15s ease, border-color .15s ease, color .15s ease; }
+.users-delete:hover:not(:disabled) { background: #2f1d1b; border-color: #6a3d38; color: #f0a49a; }
+.users-delete:disabled { opacity: .55; cursor: default; }
+
+/* Account settings */
+.settings-grid { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 14px; margin-top: 16px; align-items: start; }
+.settings-profile { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px; padding: 24px 18px; }
+.settings-avatar { width: 58px; height: 58px; border-radius: 16px; display: grid; place-items: center; background: #17372d; border: 1px solid #2a4a3c; color: #8be0b0; font: 700 18px Manrope, sans-serif; }
+.settings-profile > b { font-size: 13px; color: #e4ecf5; }
+.settings-account-email { font-size: 10px; color: #93a1b0; word-break: break-all; }
+.settings-security { display: inline-flex; align-items: center; gap: 6px; margin-top: 6px; padding-top: 12px; border-top: 1px solid #202b37; width: 100%; justify-content: center; font-size: 9px; color: #7f8c9b; }
+.settings-form { display: grid; gap: 7px; margin-top: 14px; max-width: 460px; }
+.settings-form label { display: inline-flex; align-items: center; gap: 5px; font-size: 9px; color: #9aa7b6; font-weight: 600; margin-top: 4px; }
+.settings-form input { height: 38px; border: 1px solid #27323f; border-radius: 7px; background: #0e1620; color: #dfe7f0; font-size: 11px; padding: 0 11px; outline: 0; transition: border-color .15s ease; }
+.settings-form input:focus { border-color: #35554a; }
+.settings-form input::placeholder { color: #667382; }
+.settings-divider { height: 1px; background: #202b37; margin: 10px 0 4px; }
+.settings-form .newspage-alert { margin-top: 8px; }
+.settings-submit { margin-top: 12px; }
+.settings-submit svg { flex: none; }
+
+@media (max-width: 900px) {
+  .settings-grid { grid-template-columns: 1fr; }
+  .settings-profile { align-items: flex-start; text-align: left; }
+  .settings-security { justify-content: flex-start; }
+  .settings-form { max-width: none; }
+}

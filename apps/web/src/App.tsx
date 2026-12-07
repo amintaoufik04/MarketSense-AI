@@ -47,6 +47,15 @@ function App() {
     setSession(null);
   }
 
+  function updateUser(user: AuthSession['user']) {
+    setSession((current) => {
+      if (!current) return current;
+      const updated = { ...current, user };
+      storeSession(updated);
+      return updated;
+    });
+  }
+
   if (checkingSession) return <div className="auth-loading">Vérification de votre session…</div>;
   if (!session) {
     return (
@@ -63,7 +72,7 @@ function App() {
     return <Navigate to="/login" replace />;
   }
 
-  return <AppRouter user={session.user} onLogout={endSession} />;
+  return <AppRouter user={session.user} onLogout={endSession} onUserUpdate={updateUser} />;
 }
 
 export default App;

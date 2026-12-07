@@ -14,6 +14,32 @@ export async function getCurrentUser(accessToken: string): Promise<AuthUser> {
   return result.user;
 }
 
+export async function fetchTraders(accessToken: string): Promise<AuthUser[]> {
+  const result = await request<{ users: AuthUser[] }>('/api/auth/users', {
+    headers: { Authorization: `Bearer ${accessToken}` },
+  });
+  return result.users;
+}
+
+export async function deleteTrader(accessToken: string, id: string): Promise<void> {
+  await request<{ ok: boolean }>(`/api/auth/users/${id}`, {
+    method: 'DELETE',
+    headers: { Authorization: `Bearer ${accessToken}` },
+  });
+}
+
+export async function updateProfile(
+  accessToken: string,
+  payload: { email?: string; currentPassword?: string; newPassword?: string },
+): Promise<AuthUser> {
+  const result = await request<{ user: AuthUser }>('/api/auth/me', {
+    method: 'PATCH',
+    headers: { Authorization: `Bearer ${accessToken}` },
+    body: JSON.stringify(payload),
+  });
+  return result.user;
+}
+
 export function storeSession(session: AuthSession) {
   localStorage.setItem(AUTH_TOKEN_KEY, session.accessToken);
   localStorage.setItem(AUTH_USER_KEY, JSON.stringify(session.user));

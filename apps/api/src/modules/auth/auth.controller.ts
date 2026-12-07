@@ -1,5 +1,17 @@
-import { Body, Controller, Get, Post, Req, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Param,
+  ParseUUIDPipe,
+  Patch,
+  Post,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
 import { Request } from 'express';
+import { AdminGuard } from '../news/guards/admin.guard';
 import { AuthService } from './auth.service';
 import { JwtAuthGuard } from './jwt-auth.guard';
 
@@ -23,5 +35,26 @@ export class AuthController {
   @Get('me')
   currentUser(@Req() request: AuthRequest) {
     return this.auth.getCurrentUser(request.user.sub);
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Patch('me')
+  updateProfile(
+    @Req() request: AuthRequest,
+    @Body() body: { email?: string; currentPassword?: string; newPassword?: string },
+  ) {
+    return this.auth.updateProfile(request.user.sub, body);
+  }
+
+  @UseGuards(JwtAuthGuard, AdminGuard)
+  @Get('users')
+  listUsers() {
+    return this.auth.listTraders();
+  }
+
+  @UseGuards(JwtAuthGuard, AdminGuard)
+  @Delete('users/:id')
+  deleteUser(@Param('id', new ParseUUIDPipe()) id: string) {
+    return this.auth.deleteTrader(id);
   }
 }
