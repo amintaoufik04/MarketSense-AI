@@ -1,3 +1,5 @@
+import { apiRequest } from './http';
+
 export type NewsCategory =
   | 'FED'
   | 'INFLATION'
@@ -107,21 +109,6 @@ export type NewsSyncResult = {
   message: string;
 };
 
-async function request<T>(url: string, init: RequestInit = {}): Promise<T> {
-  const response = await fetch(url, {
-    ...init,
-    headers: { 'Content-Type': 'application/json', ...(init.headers ?? {}) },
-  });
-  const result = await response.json().catch(() => ({}));
-  if (!response.ok) {
-    const reason = Array.isArray((result as { message?: unknown }).message)
-      ? (result as { message: string[] }).message.join(' ')
-      : (result as { message?: string }).message;
-    throw new Error(reason || 'Le service d’actualités est indisponible. Réessayez.');
-  }
-  return result as T;
-}
-
 export function fetchNews(query: NewsQuery = {}, signal?: AbortSignal): Promise<NewsPagePayload> {
   const params = new URLSearchParams();
   if (query.page) params.set('page', String(query.page));
@@ -136,19 +123,19 @@ export function fetchNews(query: NewsQuery = {}, signal?: AbortSignal): Promise<
   if (query.sort) params.set('sort', query.sort);
 
   const suffix = params.toString();
-  return request<NewsPagePayload>(`/api/news${suffix ? `?${suffix}` : ''}`, { signal });
+  return apiRequest<NewsPagePayload>(`/api/news${suffix ? `?${suffix}` : ''}`, { signal });
 }
 
 export function fetchNewsStats(signal?: AbortSignal): Promise<NewsStats> {
-  return request<NewsStats>('/api/news/stats/summary', { signal });
+  return apiRequest<NewsStats>('/api/news/stats/summary', { signal });
 }
 
 export function fetchNewsSyncStatus(signal?: AbortSignal): Promise<NewsSyncStatus> {
-  return request<NewsSyncStatus>('/api/news/sync/status', { signal });
+  return apiRequest<NewsSyncStatus>('/api/news/sync/status', { signal });
 }
 
 export function triggerNewsSync(accessToken: string): Promise<NewsSyncResult> {
-  return request<NewsSyncResult>('/api/news/sync', {
+  return apiRequest<NewsSyncResult>('/api/news/sync', {
     method: 'POST',
     headers: { Authorization: `Bearer ${accessToken}` },
   });

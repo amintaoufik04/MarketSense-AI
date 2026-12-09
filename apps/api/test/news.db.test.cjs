@@ -9,9 +9,9 @@ const { NewsRepository } = require('../dist/modules/news/news.repository.js');
 const { NewsService } = require('../dist/modules/news/news.service.js');
 const { NewsSyncService } = require('../dist/modules/news/news-sync.service.js');
 const { isUniqueViolation } = require('../dist/modules/news/news.utils.js');
+const { requireTestDatabaseUrl } = require('./db-test-config.cjs');
 
-const DATABASE_URL =
-  process.env.TEST_DATABASE_URL ?? 'postgres://marketsense:marketsense_dev@localhost:5433/marketsense';
+const DATABASE_URL = requireTestDatabaseUrl();
 const pool = new Pool({ connectionString: DATABASE_URL });
 
 before(async () => {

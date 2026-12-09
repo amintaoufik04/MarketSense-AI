@@ -74,4 +74,64 @@ export const MIGRATIONS: Migration[] = [
       CREATE INDEX IF NOT EXISTS idx_news_sync_runs_status ON news_sync_runs (status);
     `,
   },
+  {
+    id: '003_create_fundamental_analyses',
+    sql: `
+      CREATE TABLE IF NOT EXISTS fundamental_analyses (
+        id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+        news_article_id UUID NOT NULL REFERENCES news_articles(id) ON DELETE CASCADE,
+        status VARCHAR(16) NOT NULL DEFAULT 'PENDING'
+          CHECK (status IN ('PENDING', 'RUNNING', 'SUCCESS', 'FAILED', 'SKIPPED')),
+        sentiment VARCHAR(16)
+          CHECK (sentiment IN ('POSITIVE', 'NEGATIVE', 'NEUTRAL')),
+        gold_impact VARCHAR(16)
+          CHECK (gold_impact IN ('BULLISH', 'BEARISH', 'NEUTRAL')),
+        impact_level VARCHAR(16)
+          CHECK (impact_level IN ('LOW', 'MEDIUM', 'HIGH')),
+        confidence SMALLINT
+          CHECK (confidence BETWEEN 0 AND 100),
+        confidence_explanation TEXT,
+        economic_explanation TEXT,
+        uncertainty TEXT,
+        key_factors JSONB NOT NULL DEFAULT '[]'::jsonb,
+        model VARCHAR(64) NOT NULL,
+        provider VARCHAR(32) NOT NULL DEFAULT 'gemini',
+        prompt_version VARCHAR(32) NOT NULL,
+        latency_ms INTEGER,
+        usage JSONB NOT NULL DEFAULT '{}'::jsonb,
+        attempt_count SMALLINT NOT NULL DEFAULT 0
+          CHECK (attempt_count >= 0),
+        error_code VARCHAR(48),
+        error_message TEXT,
+        analyzed_at TIMESTAMPTZ,
+        next_attempt_at TIMESTAMPTZ,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        CONSTRAINT uq_fundamental_analyses_news_version
+          UNIQUE (news_article_id, prompt_version, model)
+      );
+
+      CREATE INDEX IF NOT EXISTS idx_fundamental_analyses_news_article_id
+        ON fundamental_analyses (news_article_id);
+      CREATE INDEX IF NOT EXISTS idx_fundamental_analyses_status_next_attempt
+        ON fundamental_analyses (status, next_attempt_at);
+      CREATE INDEX IF NOT EXISTS idx_fundamental_analyses_gold_impact
+        ON fundamental_analyses (gold_impact);
+      CREATE INDEX IF NOT EXISTS idx_fundamental_analyses_sentiment
+        ON fundamental_analyses (sentiment);
+      CREATE INDEX IF NOT EXISTS idx_fundamental_analyses_analyzed_at
+        ON fundamental_analyses (analyzed_at DESC);
+    `,
+  },
+  {
+    id: '004_add_fundamental_analysis_lease_token',
+    sql: `
+      ALTER TABLE fundamental_analyses
+        ADD COLUMN IF NOT EXISTS lease_token VARCHAR(64);
+
+      CREATE INDEX IF NOT EXISTS idx_fundamental_analyses_lease_token
+        ON fundamental_analyses (lease_token)
+        WHERE lease_token IS NOT NULL;
+    `,
+  },
 ];

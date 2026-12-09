@@ -3,6 +3,7 @@ import type { AuthUser } from '../authTypes';
 import DashboardLayout from '../components/layout/DashboardLayout';
 import CalendarPage from '../pages/CalendarPage';
 import DashboardPage from '../pages/DashboardPage';
+import FundamentalAnalysisPage from '../pages/FundamentalAnalysisPage';
 import NewsPage from '../pages/NewsPage';
 import PredictionsPage from '../pages/PredictionsPage';
 import SettingsPage from '../pages/SettingsPage';
@@ -23,6 +24,7 @@ export default function AppRouter({
       <Route element={<DashboardLayout user={user} onLogout={onLogout} />}>
         <Route path="/" element={<DashboardPage user={user} />} />
         <Route path="/news" element={<NewsPage user={user} />} />
+        <Route path="/fundamental-analysis" element={<FundamentalAnalysisPage />} />
         <Route path="/predictions" element={<PredictionsPage />} />
         <Route path="/calendar" element={<CalendarPage />} />
         <Route path="/users" element={user.role === 'ADMIN' ? <UsersPage /> : <Navigate to="/" replace />} />

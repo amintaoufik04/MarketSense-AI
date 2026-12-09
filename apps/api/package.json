@@ -2,7 +2,7 @@
   "name": "@marketsense/api",
   "version": "0.1.0",
   "private": true,
-  "scripts": { "start": "nest start", "start:dev": "nest start --watch", "build": "nest build", "test": "npm run build && node --test" },
+  "scripts": { "start": "nest start", "start:dev": "nest start --watch", "build": "nest build", "test": "npm run build && node --test --test-concurrency=1" },
   "dependencies": { "@nestjs/common": "latest", "@nestjs/core": "latest", "@nestjs/jwt": "latest", "@nestjs/platform-express": "latest", "bcryptjs": "latest", "class-transformer": "latest", "class-validator": "latest", "pg": "latest", "reflect-metadata": "latest", "rxjs": "latest" },
   "devDependencies": { "@nestjs/cli": "latest", "@types/node": "latest", "@types/pg": "latest", "typescript": "latest" }
 }

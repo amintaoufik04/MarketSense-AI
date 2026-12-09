@@ -8,13 +8,21 @@ import {
   NewsProviderBadge,
   NewsSentimentBadge,
 } from './NewsBadges';
+import NewsAnalysis from './NewsAnalysis';
 
 type NewsFeedItemProps = {
   article: NewsArticle;
   compact?: boolean;
+  showAnalysis?: boolean;
+  isAdmin?: boolean;
 };
 
-export default function NewsFeedItem({ article, compact = false }: NewsFeedItemProps) {
+export default function NewsFeedItem({
+  article,
+  compact = false,
+  showAnalysis = false,
+  isAdmin = false,
+}: NewsFeedItemProps) {
   const summary = article.summary || article.description;
   const relevance =
     article.goldRelevance == null ? null : `${Math.round(Math.max(0, Math.min(1, article.goldRelevance)) * 100)} %`;
@@ -70,6 +78,8 @@ export default function NewsFeedItem({ article, compact = false }: NewsFeedItemP
           <NewsGoldImpactBadge impact={article.goldImpact} />
           <NewsImpactBadge level={article.impactLevel} />
         </div>
+
+        {showAnalysis ? <NewsAnalysis articleId={article.id} isAdmin={isAdmin} /> : null}
       </div>
     </article>
   );

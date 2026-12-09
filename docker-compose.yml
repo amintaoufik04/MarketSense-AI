@@ -26,11 +26,19 @@ services:
       WEB_ORIGIN: http://localhost:5173
       DATABASE_URL: postgres://marketsense:marketsense_dev@postgres:5432/marketsense
       AI_SERVICE_URL: http://ai:8000
+      AI_INTERNAL_TOKEN: ${AI_INTERNAL_TOKEN:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-}
+      GEMINI_TIMEOUT_SECONDS: ${GEMINI_TIMEOUT_SECONDS:-120}
       JWT_SECRET: marketsense-local-development-secret-change-before-deployment
       MARKETAUX_API_KEY: ${MARKETAUX_API_KEY:-}
       FINNHUB_API_KEY: ${FINNHUB_API_KEY:-}
       NEWS_SYNC_INTERVAL_MINUTES: ${NEWS_SYNC_INTERVAL_MINUTES:-30}
       NEWS_PROVIDER_TIMEOUT_MS: ${NEWS_PROVIDER_TIMEOUT_MS:-8000}
+      ANALYSIS_MAX_ATTEMPTS: ${ANALYSIS_MAX_ATTEMPTS:-3}
+      ANALYSIS_POLL_INTERVAL_SECONDS: ${ANALYSIS_POLL_INTERVAL_SECONDS:-60}
+      ANALYSIS_BATCH_SIZE: ${ANALYSIS_BATCH_SIZE:-10}
+      ANALYSIS_CONCURRENCY: ${ANALYSIS_CONCURRENCY:-2}
+      ANALYSIS_BACKFILL_ENABLED: ${ANALYSIS_BACKFILL_ENABLED:-false}
     ports:
       - "3000:3000"
     depends_on:
@@ -49,6 +57,11 @@ services:
     restart: unless-stopped
     environment:
       PORT: 8000
+      AI_INTERNAL_TOKEN: ${AI_INTERNAL_TOKEN:-}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-}
+      GEMINI_TIMEOUT_SECONDS: ${GEMINI_TIMEOUT_SECONDS:-30}
+      GEMINI_MAX_RETRIES: ${GEMINI_MAX_RETRIES:-2}
     ports:
       - "8000:8000"
     healthcheck:

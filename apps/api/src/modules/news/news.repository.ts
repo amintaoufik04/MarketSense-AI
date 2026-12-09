@@ -225,8 +225,9 @@ export class NewsRepository {
     return result.rowCount ?? 0;
   }
 
-  async upsertArticle(article: ClassifiedArticle, executor?: Queryable): Promise<{ inserted: boolean }> {
-    const result = await this.db(executor).query(
+  async upsertArticle(article: ClassifiedArticle, executor?: Queryable): Promise<{ inserted: boolean; id: string | null }> {
+    const db = this.db(executor);
+    const result = await db.query(
       `INSERT INTO news_articles (
          provider, external_id, title, description, summary, source_name, source_url, canonical_url,
          image_url, language, published_at, category, sentiment, gold_relevance, gold_impact,
@@ -252,7 +253,7 @@ export class NewsRepository {
          raw_metadata = EXCLUDED.raw_metadata,
          last_seen_at = NOW(),
          updated_at = NOW()
-       RETURNING (xmax = 0) AS inserted`,
+       RETURNING id, (xmax = 0) AS inserted`,
       [
         article.provider,
         article.externalId,
@@ -273,7 +274,29 @@ export class NewsRepository {
         JSON.stringify(article.rawMetadata ?? {}),
       ],
     );
-    return { inserted: Boolean((result.rows[0] as { inserted?: boolean } | undefined)?.inserted) };
+    const row = result.rows[0] as { inserted?: boolean; id?: string } | undefined;
+    const inserted = Boolean(row?.inserted);
+    const id = row?.id ? String(row.id) : null;
+
+    // State-based handoff for automatic analysis: create a PENDING row only for
+    // newly inserted articles (never backfill existing historical rows).
+    if (inserted && id) {
+      const model = String(process.env.GEMINI_MODEL ?? '').trim();
+      if (model) {
+        await db
+          .query(
+            `INSERT INTO fundamental_analyses (
+               news_article_id, status, model, provider, prompt_version, next_attempt_at,
+               created_at, updated_at
+             ) VALUES ($1, 'PENDING', $2, 'gemini', 'fundamental-v1', NULL, clock_timestamp(), clock_timestamp())
+             ON CONFLICT (news_article_id, prompt_version, model) DO NOTHING`,
+            [id, model],
+          )
+          .catch(() => undefined);
+      }
+    }
+
+    return { inserted, id };
   }
 
   async startSyncRun(

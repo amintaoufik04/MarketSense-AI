@@ -29,6 +29,9 @@ export class MigrationService implements OnModuleInit {
     const client = await this.pool.connect();
     try {
       await client.query('BEGIN');
+      await client.query(
+        "SELECT pg_advisory_xact_lock(hashtext('marketsense_schema_migrations')::bigint)",
+      );
       await client.query(`
         CREATE TABLE IF NOT EXISTS schema_migrations (
           name VARCHAR(255) PRIMARY KEY,

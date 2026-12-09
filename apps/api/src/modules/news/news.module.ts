@@ -31,5 +31,6 @@ import { NEWS_PROVIDERS } from './providers/news-provider.interface';
       },
     },
   ],
+  exports: [NewsRepository],
 })
 export class NewsModule {}

@@ -19,3 +19,14 @@ Les données affichées dans l'interface sont des exemples de démonstration. Au
 ## Structure
 
 `apps/web` contient l'interface React, `apps/api` l'API métier NestJS, `apps/ai` le service Python/FastAPI et `docs/image` les diagrammes de conception fournis.
+
+## Analyse fondamentale
+
+Les consultations sont publiques :
+
+- `GET /api/fundamental-analysis/stats`
+- `GET /api/fundamental-analysis/status`
+- `GET /api/fundamental-analysis/latest`
+- `GET /api/news/:id/analysis/status`
+
+Le déclenchement manuel `POST /api/news/:id/analyze` reste protégé par JWT et rôle `ADMIN`. Les réponses publiques masquent les champs internes de lease, de retry et d'usage. Le contrat détaillé, les filtres, les exemples et les limites sont documentés dans [`docs/fundamental-analysis-api.md`](docs/fundamental-analysis-api.md).

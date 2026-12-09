@@ -339,7 +339,9 @@ export default function NewsPage({ user }: { user: AuthUser }) {
               ) : null}
             </div>
           ) : (
-            payload.data.map((article) => <NewsFeedItem key={article.id} article={article} />)
+            payload.data.map((article) => (
+              <NewsFeedItem key={article.id} article={article} showAnalysis isAdmin={isAdmin} />
+            ))
           )}
         </div>
 
