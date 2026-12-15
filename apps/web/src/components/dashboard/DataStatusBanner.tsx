@@ -30,10 +30,10 @@ const STATUS_CONFIG: Record<DataStatus, { icon: LucideIcon; title: string; messa
 type DataStatusBannerProps = {
   status: DataStatus;
   modelStatus: DataStatus;
-  lastSyncAt: string | null;
+  lastGeneratedAt: string | null;
 };
 
-export default function DataStatusBanner({ status, modelStatus, lastSyncAt }: DataStatusBannerProps) {
+export default function DataStatusBanner({ status, modelStatus, lastGeneratedAt }: DataStatusBannerProps) {
   const config = STATUS_CONFIG[status];
   const Icon = config.icon;
 
@@ -51,7 +51,7 @@ export default function DataStatusBanner({ status, modelStatus, lastSyncAt }: Da
       </div>
       <div className="data-banner-meta">
         <span className="data-banner-sync">
-          Dernière synchro : <b>{lastSyncAt ? formatUtcDateTime(lastSyncAt) : 'indisponible'}</b>
+          Dernière génération des prédictions : <b>{lastGeneratedAt ? formatUtcDateTime(lastGeneratedAt) : 'Non disponible'}</b>
         </span>
         <span className="data-banner-model">
           Modèle IA <DataStatusBadge status={modelStatus} />

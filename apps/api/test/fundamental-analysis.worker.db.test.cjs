@@ -726,7 +726,7 @@ test('un FAILED retryable existant reste eligible apres redemarrage sans backfil
   });
   const pending = await repo.createPendingForArticle({ newsArticleId: articleId, model, promptVersion });
   const token = randomUUID();
-  await pool.query(`UPDATE fundamental_analyses SET status='RUNNING', lease_token=$2, attempt_count=1 WHERE id=$1`, [pending.id, token]);
+  await pool.query(`UPDATE fundamental_analyses SET status='RUNNING', lease_token=$2, attempt_count=0 WHERE id=$1`, [pending.id, token]);
   await repo.markFailed(pending.id, token, { errorCode: 'TIMEOUT', errorMessage: 'timeout', nextAttemptAt: new Date(Date.now() - 1000).toISOString() });
 
   const [reserved] = await repo.reserveArticlesForAnalysis(

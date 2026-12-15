@@ -4,8 +4,6 @@ import { Link } from 'react-router-dom';
 import type { AuthUser } from '../authTypes';
 import {
   DASHBOARD_PERIODS,
-  SESSION_META,
-  SESSION_ORDER,
   buildDemoSnapshot,
   type DashboardPeriod,
   type DashboardSnapshot,
@@ -18,6 +16,8 @@ import {
   type NewsCategory,
   type NewsStats,
 } from '../api/news';
+import { fetchLatestPredictions, type PublicMarketPrediction } from '../api/predictions';
+import { readAccessToken } from '../api/session';
 import DataStatusBanner from '../components/dashboard/DataStatusBanner';
 import MetricCard from '../components/dashboard/MetricCard';
 import SessionPredictionCard from '../components/dashboard/SessionPredictionCard';
@@ -26,6 +26,7 @@ import EconomicEventItem from '../components/dashboard/EconomicEventItem';
 import PanelState from '../components/dashboard/PanelState';
 import { DataStatusBadge, ImpactBadge, TrendBadge } from '../components/dashboard/Badges';
 import { NEWS_CATEGORY_OPTIONS } from '../constants/news';
+import { PREDICTION_SESSION_HOURS, PREDICTION_SESSION_LABELS, PREDICTION_SESSION_ORDER } from '../constants/predictions';
 import { formatLongDate, formatUtcDateTime } from '../lib/format';
 
 const SENTIMENT_LABELS: Record<Trend, string> = {
@@ -44,6 +45,10 @@ export default function DashboardPage({ user }: { user: AuthUser }) {
   const [newsLoading, setNewsLoading] = useState(true);
   const [newsError, setNewsError] = useState<string | null>(null);
   const [newsRefreshKey, setNewsRefreshKey] = useState(0);
+  const [predictions, setPredictions] = useState<PublicMarketPrediction[]>([]);
+  const [predictionsLoading, setPredictionsLoading] = useState(true);
+  const [predictionsError, setPredictionsError] = useState<string | null>(null);
+  const [predictionsRefreshKey, setPredictionsRefreshKey] = useState(0);
   const loadedPeriod = useRef<DashboardPeriod>('today');
 
   useEffect(() => {
@@ -86,10 +91,41 @@ export default function DashboardPage({ user }: { user: AuthUser }) {
     return () => controller.abort();
   }, [newsRefreshKey]);
 
+  useEffect(() => {
+    const controller = new AbortController();
+    const token = readAccessToken();
+    if (!token) {
+      setPredictionsError('Votre session a expiré. Reconnectez-vous.');
+      setPredictions([]);
+      setPredictionsLoading(false);
+      return () => controller.abort();
+    }
+    setPredictionsLoading(true);
+    setPredictionsError(null);
+    fetchLatestPredictions(token, controller.signal)
+      .then((result) => setPredictions(result.data))
+      .catch((reason: Error) => {
+        if (!controller.signal.aborted) setPredictionsError(reason.message);
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setPredictionsLoading(false);
+      });
+    return () => controller.abort();
+  }, [predictionsRefreshKey]);
+
   const firstname = user.fullName.split(' ').filter(Boolean)[0] ?? user.fullName;
   const trend = snapshot.sentiment.trend;
   const { positive, neutral, negative } = snapshot.sentiment.breakdown;
   const nextImpact = snapshot.events.nextEventImpact;
+  const predictionBySession = new Map(predictions.map((item) => [item.session, item]));
+  const latestPredictionGeneratedAt = predictions.reduce<string | null>((latest, prediction) => {
+    const generatedAt = prediction.generatedAt;
+    if (!generatedAt) return latest;
+    if (!latest || Date.parse(generatedAt) > Date.parse(latest)) return generatedAt;
+    return latest;
+  }, null);
+  const predictionsStatus = predictionsError ? 'ERROR' : predictions.length > 0 ? 'REAL' : 'NOT_CONFIGURED';
+  const predictionsModelStatus = predictionsError ? 'ERROR' : predictions.length > 0 ? 'REAL' : 'NOT_CONFIGURED';
 
   return (
     <>
@@ -116,7 +152,7 @@ export default function DashboardPage({ user }: { user: AuthUser }) {
         </div>
       </section>
 
-      <DataStatusBanner status={snapshot.dataStatus} modelStatus={snapshot.modelStatus} lastSyncAt={snapshot.lastSyncAt} />
+      <DataStatusBanner status={predictionsStatus} modelStatus={predictionsModelStatus} lastGeneratedAt={latestPredictionGeneratedAt} />
 
       <section className="metric-grid" aria-busy={loading}>
         <MetricCard
@@ -170,17 +206,17 @@ export default function DashboardPage({ user }: { user: AuthUser }) {
         </MetricCard>
 
         <MetricCard
-          label="Statut du modèle IA"
+          label="Statut des prédictions"
           icon={Zap}
           tone="purple"
-          footer={<><ShieldCheck size={13} /> Aucune confiance affichée sans modèle validé</>}
+          footer={<><ShieldCheck size={13} /> Données issues de l'API prédictions</>}
         >
           <div className="metric-value dash-metric-value dash-model-value">
-            <DataStatusBadge status={snapshot.modelStatus} />
+            <DataStatusBadge status={predictionsModelStatus} />
           </div>
           <div className="dash-model-lines">
-            <span>Version : <b>—</b></span>
-            <span>Dernière validation : <b>—</b></span>
+            <span>Sessions : <b>{predictions.length} / {PREDICTION_SESSION_ORDER.length}</b></span>
+            <span>Source : <b>{predictionsError ? 'Erreur' : predictionsLoading ? 'Chargement' : 'Backend'}</b></span>
           </div>
         </MetricCard>
       </section>
@@ -192,28 +228,40 @@ export default function DashboardPage({ user }: { user: AuthUser }) {
             <h2>Perspectives par session</h2>
             <p>Trois analyses indépendantes, fondées sur les informations disponibles.</p>
           </div>
-          <Link className="text-button" to="/predictions">Voir toutes les prédictions <ArrowRight size={15} /></Link>
+          <div className="dash-header-actions">
+            {predictionsError ? (
+              <button type="button" className="text-button" onClick={() => setPredictionsRefreshKey((key) => key + 1)}>
+                <RefreshCw size={13} /> Réessayer
+              </button>
+            ) : null}
+            <Link className="text-button" to="/predictions">Voir toutes les prédictions <ArrowRight size={15} /></Link>
+          </div>
         </div>
         <div className="session-grid">
-          {SESSION_ORDER.map((session) => {
-            const meta = SESSION_META[session];
-            const prediction = snapshot.sessions.find((item) => item.session === session) ?? null;
-            return (
-              <SessionPredictionCard
-                key={session}
-                session={session}
-                label={meta.label}
-                hoursUtc={meta.hoursUtc}
-                prediction={prediction}
-                modelStatus={snapshot.modelStatus}
-              />
-            );
-          })}
+          {PREDICTION_SESSION_ORDER.map((session) => (
+            <SessionPredictionCard
+              key={session}
+              session={session}
+              label={PREDICTION_SESSION_LABELS[session]}
+              hoursUtc={PREDICTION_SESSION_HOURS[session]}
+              prediction={predictionBySession.get(session) ?? null}
+              loading={predictionsLoading}
+              error={predictionsError}
+            />
+          ))}
         </div>
         <div className="explain-note">
           <Sparkles size={15} />
-          <span>Données de démonstration : aucune prédiction n’est issue d’un modèle validé.</span>
-          <DataStatusBadge status="DEMO" />
+          <span>
+            {predictionsError
+              ? "Les prédictions n'ont pas pu être chargées depuis l'API."
+              : predictionsLoading
+                ? 'Chargement des prédictions réelles.'
+                : predictions.length > 0
+                  ? 'Prédictions réelles issues du moteur fondamental.'
+                  : "Aucune prédiction réelle disponible pour l'instant."}
+          </span>
+          <DataStatusBadge status={predictionsStatus} />
         </div>
       </section>
 

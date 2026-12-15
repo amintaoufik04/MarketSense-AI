@@ -6,6 +6,7 @@ import { RETRYABLE_ANALYSIS_ERROR_CODES, computeRetryAt } from './analysis-retry
 import type {
   CreateFundamentalAnalysisInput,
   FindArticlesToAnalyzeInput,
+  FindSuccessfulPredictionAnalysesInput,
   FundamentalAnalysisCandidate,
   FundamentalAnalysisFailureInput,
   FundamentalAnalysisRecord,
@@ -17,6 +18,7 @@ import type {
   ReserveArticleForAnalysisInput,
   ReservedFundamentalAnalysis,
   ReserveArticlesForAnalysisInput,
+  SuccessfulPredictionAnalysis,
   UpdateFundamentalAnalysisStatusInput,
 } from './types/fundamental-analysis.types';
 import type {
@@ -210,6 +212,29 @@ function mapLatestAnalysis(row: Record<string, unknown>): LatestFundamentalAnaly
       publishedAt: iso(row.articlePublishedAt),
       category: String(row.articleCategory),
     },
+  };
+}
+
+function mapSuccessfulPredictionAnalysis(
+  row: Record<string, unknown>,
+): SuccessfulPredictionAnalysis {
+  return {
+    analysisId: String(row.analysisId),
+    newsArticleId: String(row.newsArticleId),
+    analyzedAt: iso(row.analyzedAt),
+    publishedAt: iso(row.publishedAt),
+    category: row.category as SuccessfulPredictionAnalysis['category'],
+    sentiment: row.sentiment as SuccessfulPredictionAnalysis['sentiment'],
+    goldImpact: row.goldImpact as SuccessfulPredictionAnalysis['goldImpact'],
+    impactLevel: row.impactLevel as SuccessfulPredictionAnalysis['impactLevel'],
+    confidence: Number(row.confidence),
+    confidenceExplanation: (row.confidenceExplanation as string | null) ?? null,
+    economicExplanation: (row.economicExplanation as string | null) ?? null,
+    uncertainty: (row.uncertainty as string | null) ?? null,
+    keyFactors: Array.isArray(row.keyFactors) ? row.keyFactors : [],
+    sourceName: (row.sourceName as string | null) ?? null,
+    canonicalUrl: (row.canonicalUrl as string | null) ?? null,
+    title: String(row.title),
   };
 }
 
@@ -947,6 +972,73 @@ export class FundamentalAnalysisRepository {
       rows: (listResult.rows as Record<string, unknown>[]).map(mapLatestAnalysis),
       total,
     };
+  }
+
+  async findSuccessfulPredictionAnalyses(
+    input: FindSuccessfulPredictionAnalysesInput,
+    executor?: Queryable,
+  ): Promise<SuccessfulPredictionAnalysis[]> {
+    const from = iso(input.from);
+    const to = iso(input.to);
+    if (Date.parse(from) > Date.parse(to)) {
+      throw new RangeError('from doit précéder to.');
+    }
+    const limit = clampInt(input.limit, 1000, 1, 5000);
+
+    const result = await this.db(executor).query(
+      `SELECT
+         latest."analysisId",
+         latest."newsArticleId",
+         latest."analyzedAt",
+         latest."publishedAt",
+         latest.category,
+         latest.sentiment,
+         latest."goldImpact",
+         latest."impactLevel",
+         latest.confidence,
+         latest."confidenceExplanation",
+         latest."economicExplanation",
+         latest.uncertainty,
+         latest."keyFactors",
+         latest."sourceName",
+         latest."canonicalUrl",
+         latest.title
+       FROM (
+         SELECT DISTINCT ON (fa.news_article_id)
+           fa.id AS "analysisId",
+           fa.news_article_id AS "newsArticleId",
+           fa.analyzed_at AS "analyzedAt",
+           n.published_at AS "publishedAt",
+           n.category,
+           fa.sentiment,
+           fa.gold_impact AS "goldImpact",
+           fa.impact_level AS "impactLevel",
+           fa.confidence,
+           fa.confidence_explanation AS "confidenceExplanation",
+           fa.economic_explanation AS "economicExplanation",
+           fa.uncertainty,
+           fa.key_factors AS "keyFactors",
+           n.source_name AS "sourceName",
+           n.canonical_url AS "canonicalUrl",
+           n.title
+         FROM fundamental_analyses fa
+         INNER JOIN news_articles n ON n.id = fa.news_article_id
+         WHERE fa.status = 'SUCCESS'
+           AND fa.analyzed_at IS NOT NULL
+           AND fa.analyzed_at >= $1::timestamptz
+           AND fa.analyzed_at <= $2::timestamptz
+           AND fa.sentiment IS NOT NULL
+           AND fa.gold_impact IS NOT NULL
+           AND fa.impact_level IS NOT NULL
+           AND fa.confidence IS NOT NULL
+         ORDER BY fa.news_article_id, fa.analyzed_at DESC, fa.created_at DESC, fa.id DESC
+       ) latest
+       ORDER BY latest."analyzedAt" DESC, latest."analysisId" DESC
+       LIMIT $3::int`,
+      [from, to, limit],
+    );
+
+    return (result.rows as Record<string, unknown>[]).map(mapSuccessfulPredictionAnalysis);
   }
 
   async findArticlesToAnalyze(

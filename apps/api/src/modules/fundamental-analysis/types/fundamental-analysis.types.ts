@@ -148,3 +148,30 @@ export type ManualAnalysisReservation =
   | { kind: 'SUCCESS'; analysis: FundamentalAnalysisRecord }
   | { kind: 'RUNNING'; analysis: FundamentalAnalysisRecord };
 
+export type FindSuccessfulPredictionAnalysesInput = {
+  /** Inclusive lower bound applied to `fundamental_analyses.analyzed_at`. */
+  from: Date | string;
+  /** Inclusive upper bound applied to `fundamental_analyses.analyzed_at`. */
+  to: Date | string;
+  limit?: number;
+};
+
+export type SuccessfulPredictionAnalysis = {
+  analysisId: string;
+  newsArticleId: string;
+  analyzedAt: string;
+  publishedAt: string;
+  category: NewsCategory;
+  sentiment: FundamentalSentiment;
+  goldImpact: FundamentalGoldImpact;
+  impactLevel: FundamentalImpactLevel;
+  confidence: number;
+  confidenceExplanation: string | null;
+  economicExplanation: string | null;
+  uncertainty: string | null;
+  keyFactors: unknown[];
+  sourceName: string | null;
+  canonicalUrl: string | null;
+  title: string;
+};
+

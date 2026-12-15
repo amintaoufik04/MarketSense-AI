@@ -25,7 +25,7 @@ export default function AppRouter({
         <Route path="/" element={<DashboardPage user={user} />} />
         <Route path="/news" element={<NewsPage user={user} />} />
         <Route path="/fundamental-analysis" element={<FundamentalAnalysisPage />} />
-        <Route path="/predictions" element={<PredictionsPage />} />
+        <Route path="/predictions" element={<PredictionsPage user={user} />} />
         <Route path="/calendar" element={<CalendarPage />} />
         <Route path="/users" element={user.role === 'ADMIN' ? <UsersPage /> : <Navigate to="/" replace />} />
         <Route path="/settings" element={<SettingsPage user={user} onUserUpdate={onUserUpdate} />} />

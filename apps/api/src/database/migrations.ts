@@ -134,4 +134,105 @@ export const MIGRATIONS: Migration[] = [
         WHERE lease_token IS NOT NULL;
     `,
   },
+  {
+    id: '005_create_market_predictions',
+    sql: `
+      CREATE TABLE IF NOT EXISTS market_predictions (
+        id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+        session VARCHAR(16) NOT NULL
+          CHECK (session IN ('ASIAN', 'LONDON', 'NEW_YORK')),
+        direction VARCHAR(16)
+          CHECK (direction IN ('BULLISH', 'BEARISH', 'NEUTRAL')),
+        status VARCHAR(24) NOT NULL DEFAULT 'GENERATED'
+          CHECK (status IN ('GENERATED', 'INSUFFICIENT_DATA', 'SUPERSEDED')),
+        reference_date TIMESTAMPTZ NOT NULL,
+        data_cutoff_at TIMESTAMPTZ NOT NULL,
+        window_start TIMESTAMPTZ NOT NULL,
+        window_end TIMESTAMPTZ NOT NULL,
+        evidence_count INTEGER NOT NULL DEFAULT 0
+          CHECK (evidence_count >= 0),
+        bullish_weight DOUBLE PRECISION NOT NULL DEFAULT 0
+          CHECK (bullish_weight >= 0),
+        bearish_weight DOUBLE PRECISION NOT NULL DEFAULT 0
+          CHECK (bearish_weight >= 0),
+        neutral_weight DOUBLE PRECISION NOT NULL DEFAULT 0
+          CHECK (neutral_weight >= 0),
+        total_weight DOUBLE PRECISION NOT NULL DEFAULT 0
+          CHECK (total_weight >= 0),
+        net_score DOUBLE PRECISION NOT NULL DEFAULT 0,
+        normalized_score DOUBLE PRECISION NOT NULL DEFAULT 0
+          CHECK (normalized_score >= -1 AND normalized_score <= 1),
+        agreement DOUBLE PRECISION NOT NULL DEFAULT 0
+          CHECK (agreement >= 0 AND agreement <= 1),
+        freshness DOUBLE PRECISION NOT NULL DEFAULT 0
+          CHECK (freshness >= 0 AND freshness <= 1),
+        diversity DOUBLE PRECISION NOT NULL DEFAULT 0
+          CHECK (diversity >= 0 AND diversity <= 1),
+        confidence SMALLINT NOT NULL DEFAULT 0
+          CHECK (confidence BETWEEN 0 AND 100),
+        probabilities JSONB
+          CHECK (probabilities IS NULL OR jsonb_typeof(probabilities) = 'object'),
+        factors JSONB NOT NULL DEFAULT '[]'::jsonb
+          CHECK (jsonb_typeof(factors) = 'array'),
+        explanation TEXT NOT NULL,
+        insufficient_reasons JSONB NOT NULL DEFAULT '[]'::jsonb
+          CHECK (jsonb_typeof(insufficient_reasons) = 'array'),
+        engine_version VARCHAR(64) NOT NULL,
+        config JSONB NOT NULL DEFAULT '{}'::jsonb
+          CHECK (jsonb_typeof(config) = 'object'),
+        idempotency_key VARCHAR(160) NOT NULL,
+        generated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        CONSTRAINT uq_market_predictions_idempotency_key UNIQUE (idempotency_key),
+        CONSTRAINT market_predictions_window_order
+          CHECK (window_end >= window_start),
+        CONSTRAINT market_predictions_status_coherence CHECK (
+          (status = 'GENERATED' AND direction IS NOT NULL)
+          OR (status = 'INSUFFICIENT_DATA' AND direction IS NULL)
+          OR status = 'SUPERSEDED'
+        ),
+        CONSTRAINT market_predictions_probabilities_coherence CHECK (
+          (status = 'GENERATED' AND probabilities IS NOT NULL)
+          OR (status = 'INSUFFICIENT_DATA' AND probabilities IS NULL)
+          OR status = 'SUPERSEDED'
+        )
+      );
+
+      CREATE INDEX IF NOT EXISTS idx_market_predictions_session_reference_date
+        ON market_predictions (session, reference_date DESC, generated_at DESC);
+      CREATE INDEX IF NOT EXISTS idx_market_predictions_reference_date
+        ON market_predictions (reference_date DESC);
+      CREATE INDEX IF NOT EXISTS idx_market_predictions_status
+        ON market_predictions (status);
+      CREATE INDEX IF NOT EXISTS idx_market_predictions_session_status
+        ON market_predictions (session, status);
+      CREATE INDEX IF NOT EXISTS idx_market_predictions_engine_version
+        ON market_predictions (engine_version);
+    `,
+  },
+  {
+    id: '006_enforce_finite_market_prediction_metrics',
+    sql: `
+      ALTER TABLE market_predictions
+        ADD CONSTRAINT market_predictions_bullish_weight_finite
+          CHECK (bullish_weight::text NOT IN ('NaN', 'Infinity', '-Infinity')),
+        ADD CONSTRAINT market_predictions_bearish_weight_finite
+          CHECK (bearish_weight::text NOT IN ('NaN', 'Infinity', '-Infinity')),
+        ADD CONSTRAINT market_predictions_neutral_weight_finite
+          CHECK (neutral_weight::text NOT IN ('NaN', 'Infinity', '-Infinity')),
+        ADD CONSTRAINT market_predictions_total_weight_finite
+          CHECK (total_weight::text NOT IN ('NaN', 'Infinity', '-Infinity')),
+        ADD CONSTRAINT market_predictions_net_score_finite
+          CHECK (net_score::text NOT IN ('NaN', 'Infinity', '-Infinity')),
+        ADD CONSTRAINT market_predictions_normalized_score_finite
+          CHECK (normalized_score::text NOT IN ('NaN', 'Infinity', '-Infinity')),
+        ADD CONSTRAINT market_predictions_agreement_finite
+          CHECK (agreement::text NOT IN ('NaN', 'Infinity', '-Infinity')),
+        ADD CONSTRAINT market_predictions_freshness_finite
+          CHECK (freshness::text NOT IN ('NaN', 'Infinity', '-Infinity')),
+        ADD CONSTRAINT market_predictions_diversity_finite
+          CHECK (diversity::text NOT IN ('NaN', 'Infinity', '-Infinity'));
+    `,
+  },
 ];
